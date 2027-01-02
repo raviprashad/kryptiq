@@ -6,11 +6,12 @@ import type { QuizQuestion } from "@/data/modules";
 import { saveModuleProgress } from "@/lib/progress";
 
 type Props = {
+  courseSlug: string;
   moduleSlug: string;
   quiz: QuizQuestion[];
 };
 
-export default function ModuleQuiz({ moduleSlug, quiz }: Props) {
+export default function ModuleQuiz({ courseSlug, moduleSlug, quiz }: Props) {
   const [selected, setSelected] = useState<(number | null)[]>(
     () => quiz.map(() => null),
   );
@@ -33,11 +34,11 @@ export default function ModuleQuiz({ moduleSlug, quiz }: Props) {
 
   function check() {
     setChecked(true);
-    saveModuleProgress(moduleSlug, {
-      completed: true,
-      score,
-      total: quiz.length,
-    });
+    saveModuleProgress(
+      moduleSlug,
+      { completed: true, score, total: quiz.length },
+      courseSlug,
+    );
   }
 
   function retry() {

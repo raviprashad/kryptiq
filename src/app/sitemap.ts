@@ -1,16 +1,21 @@
 import type { MetadataRoute } from "next";
-import { modules } from "@/data/modules";
-import { course, site } from "@/data/site";
+import { site } from "@/data/site";
+import { publicStore, publishedCourses } from "@/lib/public-content.server";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const dynamic = "force-dynamic";
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const store = await publicStore();
   const paths = [
     "",
     "/products",
     "/services",
     "/courses",
-    course.href,
-    ...modules.map((m) => `${course.href}/modules/${m.slug}`),
-    course.examHref,
+    ...publishedCourses(store).flatMap((c) => [
+      `/courses/${c.slug}`,
+      ...c.modules.map((m) => `/courses/${c.slug}/modules/${m.slug}`),
+      `/courses/${c.slug}/exam`,
+    ]),
     "/certifications",
     "/careers",
     "/contact",

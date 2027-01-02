@@ -3,23 +3,28 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
-import { modules } from "@/data/modules";
-import { course } from "@/data/site";
+import type { CourseModule } from "@/data/modules";
 import {
   loadProgress,
   serverProgressSnapshot,
   subscribeProgress,
 } from "@/lib/progress";
 
-export default function CourseModuleList() {
+export default function CourseModuleList({
+  courseSlug,
+  modules,
+}: {
+  courseSlug: string;
+  modules: CourseModule[];
+}) {
   const progress = useSyncExternalStore(
     subscribeProgress,
-    loadProgress,
+    () => loadProgress(courseSlug),
     serverProgressSnapshot,
   );
 
   const completed = modules.filter((m) => progress[m.slug]?.completed).length;
-  const percent = Math.round((completed / modules.length) * 100);
+  const percent = modules.length ? Math.round((completed / modules.length) * 100) : 0;
 
   return (
     <div>
@@ -52,7 +57,7 @@ export default function CourseModuleList() {
           return (
             <li key={m.slug}>
               <Link
-                href={`${course.href}/modules/${m.slug}`}
+                href={`/courses/${courseSlug}/modules/${m.slug}`}
                 className="group flex items-start gap-4 rounded-xl border border-slate-200 bg-slate-50 p-6 transition hover:border-brand-blue/40 hover:bg-slate-50"
               >
                 {p?.completed ? (

@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
-import { examQuestions, PASS_MARK_PERCENT } from "@/lib/exam-questions.server";
 import { issueCertificate } from "@/lib/certificate.server";
 import { saveRecord } from "@/lib/records.server";
 import { validateCandidate } from "@/lib/candidate";
-import { course } from "@/data/site";
+import { getStore } from "@/lib/store.server";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Scores the exam server-side and records the attempt. The certificate token
- * contains no email or contact number.
+ * Scores the exam server-side against the course's own question bank and
+ * pass mark, records the attempt, and issues the signed certificate only
+ * on passing. The certificate token contains no email or contact number.
  */
 export async function POST(request: Request) {
   let body: unknown;
@@ -19,11 +19,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
 
-  const { details, answers, declaration } = (body ?? {}) as {
+  const { details, answers, declaration, courseSlug } = (body ?? {}) as {
     details?: unknown;
     answers?: unknown;
     declaration?: unknown;
+    courseSlug?: unknown;
   };
+
+  const slug = typeof courseSlug === "string" && courseSlug ? courseSlug : "ai-security-101";
+  const store = await getStore();
+  const course = store.courses.find((c) => c.slug === slug && c.status === "published");
+  if (!course || course.examQuestions.length === 0) {
+    return NextResponse.json({ error: "Exam not found." }, { status: 404 });
+  }
 
   const { details: candidate, errors } = validateCandidate(details);
   if (!candidate) {
@@ -44,18 +52,18 @@ export async function POST(request: Request) {
 
   const submitted = answers as Record<string, unknown>;
   let score = 0;
-  for (const q of examQuestions) {
+  for (const q of course.examQuestions) {
     if (submitted[q.id] === q.correctOption) score += 1;
   }
-  const total = examQuestions.length;
+  const total = course.examQuestions.length;
   const percent = Math.round((score / total) * 100);
-  const passed = percent >= PASS_MARK_PERCENT;
+  const passed = percent >= course.passMarkPercent;
 
   const issued = passed
     ? issueCertificate({
         name: candidate.name,
         organisation: candidate.organisation,
-        course: course.title,
+        course: course.certificateTitle || course.title,
         score,
         total,
       })
@@ -87,7 +95,7 @@ export async function POST(request: Request) {
       score,
       total,
       percent,
-      passMarkPercent: PASS_MARK_PERCENT,
+      passMarkPercent: course.passMarkPercent,
       ...(issued && { certificate: { ...issued.payload, token: issued.token } }),
     },
     { headers: { "Cache-Control": "no-store" } },
