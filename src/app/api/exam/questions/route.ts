@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { examQuestions, PASS_MARK_PERCENT } from "@/lib/exam-questions.server";
+import { publicStore } from "@/lib/public-content.server";
 
 export const dynamic = "force-dynamic";
 
@@ -13,11 +13,18 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 /**
- * Serves the final exam WITHOUT answers. Question and option order are
- * shuffled per attempt. Scoring happens server-side in /api/exam/submit.
+ * Serves a course's final exam WITHOUT answers. Question and option order
+ * are shuffled per attempt. Scoring happens server-side in /api/exam/submit.
+ * Defaults to AI Security 101 for backwards compatibility.
  */
-export async function GET() {
-  const questions = shuffle(examQuestions).map((q) => ({
+export async function GET(request: Request) {
+  const slug = new URL(request.url).searchParams.get("course") ?? "ai-security-101";
+  const store = await publicStore();
+  const course = store.courses.find((c) => c.slug === slug && c.status === "published");
+  if (!course || course.examQuestions.length === 0) {
+    return NextResponse.json({ error: "Exam not found." }, { status: 404 });
+  }
+  const questions = shuffle(course.examQuestions).map((q) => ({
     id: q.id,
     question: q.question,
     options: shuffle(q.options),
@@ -25,8 +32,9 @@ export async function GET() {
 
   return NextResponse.json(
     {
+      course: course.slug,
       totalQuestions: questions.length,
-      passMarkPercent: PASS_MARK_PERCENT,
+      passMarkPercent: course.passMarkPercent,
       negativeMarking: false,
       questions,
     },

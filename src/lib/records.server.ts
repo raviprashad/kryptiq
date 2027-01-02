@@ -21,7 +21,10 @@ export type ExamRecord = {
   certificateId: string;
 };
 
-const FILE = path.join(process.cwd(), "data", "exam-records.jsonl");
+const FILE = path.join(
+  process.env.KRYPTIQ_DATA_DIR ?? path.join(process.cwd(), "data"),
+  "exam-records.jsonl",
+);
 
 let client: ReturnType<typeof postgres> | null = null;
 let ready = false;

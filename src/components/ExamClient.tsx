@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import { Award, Download, RotateCcw, ShieldCheck } from "lucide-react";
 import { validateCandidate, type CandidateDetails, type CandidateErrors } from "@/lib/candidate";
-import { course } from "@/data/site";
 
 type ExamQuestion = { id: string; question: string; options: string[] };
 
@@ -36,7 +35,13 @@ const emptyDetails: CandidateDetails = {
   organisation: "",
 };
 
-export default function ExamClient() {
+export type ExamCourse = {
+  slug: string;
+  title: string;
+  passMarkPercent: number;
+};
+
+export default function ExamClient({ course }: { course: ExamCourse }) {
   const [stage, setStage] = useState<Stage>("details");
   const [details, setDetails] = useState<CandidateDetails>(emptyDetails);
   const [errors, setErrors] = useState<CandidateErrors>({});
@@ -61,7 +66,7 @@ export default function ExamClient() {
     setBusy(true);
     setError("");
     try {
-      const res = await fetch("/api/exam/questions", { cache: "no-store" });
+      const res = await fetch(`/api/exam/questions?course=${encodeURIComponent(course.slug)}`, { cache: "no-store" });
       if (!res.ok) throw new Error("Could not load the exam. Please try again.");
       const data = (await res.json()) as { questions: ExamQuestion[] };
       setQuestions(data.questions);
@@ -83,7 +88,7 @@ export default function ExamClient() {
       const res = await fetch("/api/exam/submit", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ details, answers, declaration }),
+        body: JSON.stringify({ details, answers, declaration, courseSlug: course.slug }),
       });
       const data = (await res.json()) as Result & {
         error?: string;
@@ -333,7 +338,7 @@ export default function ExamClient() {
               <RotateCcw size={16} aria-hidden /> Retake the exam
             </button>
             <Link
-              href={course.href}
+              href={`/courses/${course.slug}`}
               className="inline-flex items-center rounded-full border border-slate-300 px-6 py-3 text-sm font-medium transition hover:border-brand-blue/50"
             >
               Back to the modules
