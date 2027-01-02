@@ -13,18 +13,32 @@ export async function PUT(request: Request, { params }: Params) {
   const { user, response } = await guardMutation(request, "superadmin");
   if (response) return response;
   const { username } = await params;
-  if (username === "admin")
+  const body0 = (await readJson(request.clone())) as { resetTotp?: unknown } | null;
+  if (username === "admin" && body0?.resetTotp !== true)
     return json({ error: "The bootstrap admin is managed via the ADMIN_PASSWORD environment variable." }, 422);
-  const body = (await readJson(request)) as {
+  const body = body0 as {
     role?: unknown;
     disabled?: unknown;
     password?: unknown;
+    resetTotp?: unknown;
   } | null;
   const password = typeof body?.password === "string" ? body.password : "";
   if (password && password.length < 10)
     return json({ error: "Password must be at least 10 characters." }, 422);
   try {
     const updated = await updateStore((store) => {
+      if (username === "admin") {
+        // Only reachable for resetTotp (checked above).
+        store.bootstrapTotp = {};
+        audit(store, user.username, "2fa.reset", "admin: 2-step verification reset");
+        return {
+          username: "admin",
+          role: "superadmin" as Role,
+          disabled: false,
+          createdAt: "",
+          totpEnabled: false,
+        };
+      }
       const target = store.users.find((u) => u.username === username);
       if (!target) throw Object.assign(new Error("not-found"), { notFound: true });
       const changes: string[] = [];
@@ -40,12 +54,19 @@ export async function PUT(request: Request, { params }: Params) {
         target.passwordHash = hashPassword(password);
         changes.push("password reset");
       }
+      if (body?.resetTotp === true) {
+        target.totpSecretEnc = undefined;
+        target.totpPendingEnc = undefined;
+        target.totpEnabledAt = undefined;
+        changes.push("2FA reset");
+      }
       audit(store, user.username, "user.update", `${username}: ${changes.join(", ") || "no change"}`);
       return {
         username: target.username,
         role: target.role,
         disabled: target.disabled,
         createdAt: target.createdAt,
+        totpEnabled: Boolean(target.totpSecretEnc),
       };
     });
     return json({ user: updated });

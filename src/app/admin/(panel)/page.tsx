@@ -1,11 +1,19 @@
 import Link from "next/link";
 import { participantStats } from "@/lib/participants.server";
 import { getStore } from "@/lib/store.server";
+import { currentAdmin, totpEnabled } from "@/lib/admin-auth.server";
+import { adminBasePath } from "@/lib/admin-path.server";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminDashboard() {
-  const [stats, store] = await Promise.all([participantStats(), getStore()]);
+  const [stats, store, me] = await Promise.all([
+    participantStats(),
+    getStore(),
+    currentAdmin(),
+  ]);
+  const unreadEnquiries = (store.enquiries ?? []).filter((e) => !e.read).length;
+  const myTotpOn = me ? await totpEnabled(me.username) : true;
   const cards = [
     { label: "Total attempts", value: stats.totalAttempts },
     { label: "Unique participants", value: stats.uniqueParticipants },
@@ -15,6 +23,7 @@ export default async function AdminDashboard() {
     { label: "Certificates issued", value: stats.certificatesIssued },
     { label: "Courses", value: store.courses.length },
     { label: "Certifications", value: store.certifications.length },
+    { label: "Unread enquiries", value: unreadEnquiries },
   ];
   return (
     <div>
@@ -22,6 +31,16 @@ export default async function AdminDashboard() {
       <p className="mt-2 text-slate-600">
         Participants, courses and certifications for kryptiq — all in one place.
       </p>
+      {!myTotpOn && (
+        <p className="mt-6 rounded-xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900" role="alert">
+          <strong>Protect this account:</strong> 2-step verification is off for{" "}
+          {me?.username}. Turn it on under{" "}
+          <Link href={`${adminBasePath()}/security`} className="font-semibold underline underline-offset-4">
+            Security / 2FA
+          </Link>{" "}
+          so a leaked password alone cannot open this panel.
+        </p>
+      )}
       <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {cards.map((card) => (
           <div key={card.label} className="rounded-xl border border-slate-200 bg-white p-5">
@@ -34,7 +53,7 @@ export default async function AdminDashboard() {
       <section className="mt-10 rounded-xl border border-slate-200 bg-white p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Recent attempts</h2>
-          <Link href="/admin/participants" className="text-sm font-medium text-brand-blue underline underline-offset-4">
+          <Link href={`${adminBasePath()}/participants`} className="text-sm font-medium text-brand-blue underline underline-offset-4">
             View all participants
           </Link>
         </div>

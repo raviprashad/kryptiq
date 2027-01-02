@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { adminBaseFromPathname } from "@/lib/admin-path";
 import { useState } from "react";
 import type { Certification } from "@/lib/content-types";
 import { DeleteButton, ErrorList, adminFetch, btnPrimary, inputClass, labelClass } from "./ui";
@@ -15,12 +16,13 @@ export default function CertificationForm({
   readOnly: boolean;
 }) {
   const router = useRouter();
+  const base = adminBaseFromPathname(usePathname());
   const isNew = !initial;
   const [form, setForm] = useState({
     title: initial?.title ?? "",
     slug: initial?.slug ?? "",
     description: initial?.description ?? "",
-    validity: initial?.validity ?? "No expiry",
+    validityMonths: initial?.validityMonths ?? 12,
     status: initial?.status ?? "draft",
     courseSlug: initial?.courseSlug ?? courses[0]?.slug ?? "",
   });
@@ -45,7 +47,7 @@ export default function CertificationForm({
           );
           const cert = data.certification as Certification;
           setSaved(`Saved “${cert.title}” (${cert.status}).`);
-          if (isNew) router.push(`/admin/certifications/${cert.id}`);
+          if (isNew) router.push(`${base}/certifications/${cert.id}`);
           router.refresh();
         } catch (err) {
           setErrors((err as { errors?: string[] }).errors ?? ["Save failed."]);
@@ -83,9 +85,19 @@ export default function CertificationForm({
           </select>
         </div>
         <div>
-          <label htmlFor="cert-validity" className={labelClass}>Validity</label>
-          <input id="cert-validity" value={form.validity} disabled={readOnly}
-            onChange={(e) => set("validity", e.target.value)} className={inputClass} />
+          <label htmlFor="cert-validity-months" className={labelClass}>
+            Certificate validity (months, 0 = no expiry)
+          </label>
+          <input id="cert-validity-months" type="number" min={0} max={120} step={1}
+            value={form.validityMonths} disabled={readOnly}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, validityMonths: Number(e.target.value) }))
+            }
+            className={inputClass} />
+          <p className="mt-1.5 text-xs text-slate-500">
+            Expiry date is printed on each new certificate and shown on
+            verification. Already-issued certificates keep their own expiry.
+          </p>
         </div>
         <div>
           <label htmlFor="cert-status" className={labelClass}>Status</label>

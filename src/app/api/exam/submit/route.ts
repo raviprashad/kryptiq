@@ -59,8 +59,12 @@ export async function POST(request: Request) {
   const percent = Math.round((score / total) * 100);
   const passed = percent >= course.passMarkPercent;
 
+  const certification = store.certifications.find(
+    (c) => c.courseSlug === course.slug && c.status === "published",
+  );
   const issued = passed
     ? issueCertificate({
+        validityMonths: certification?.validityMonths ?? 12,
         name: candidate.name,
         organisation: candidate.organisation,
         course: course.certificateTitle || course.title,

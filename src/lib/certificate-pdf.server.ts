@@ -106,7 +106,12 @@ export async function buildCertificatePdf(
     year: "numeric",
     timeZone: "UTC",
   });
-  centered(page, `Issued by kryptiq  ·  ${dateText}`, height - 448, sans, 12, NAVY);
+  const expiryText = payload.expires
+    ? `  ·  Valid until ${new Date(`${payload.expires}T00:00:00Z`).toLocaleDateString("en-GB", {
+        day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
+      })}`
+    : "";
+  centered(page, `Issued by kryptiq  ·  ${dateText}${expiryText}`, height - 448, sans, 12, NAVY);
   centered(page, `Certificate ID: ${payload.id}`, height - 470, sans, 11, GREY);
 
   if (token === null) {

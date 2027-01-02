@@ -10,13 +10,26 @@ Built with **Next.js (App Router) + TypeScript + Tailwind CSS**.
 
 - **Home** — minimalist introduction to kryptiq with options for Products,
   Services, Courses, Certifications, Careers and Contact.
-- **Products / Services / Careers / Contact** — "Coming soon" pages. Services
-  names intended areas (AI security, cyber law, security consulting) as
-  coming soon only; no product details are published yet.
+- **Products / Services** — "Coming soon" pages. Services names intended
+  areas (AI security, cyber law, security consulting) as coming soon only;
+  no product details are published yet.
+- **About / Insights / FAQ / Security / Privacy / Terms** — company,
+  articles, responsible-disclosure and policy pages (`/.well-known/security.txt`
+  too).
+- **Careers** — one open Intern position (unpaid, remote; cyber security /
+  AI / development / deployment tracks), apply via careers@kryptiq.in.
+- **Contact** — published addresses contact@, support@, sales@, careers@
+  and security@kryptiq.in (ceo@/hr1@ are deliberately NOT published), plus
+  an enquiry form whose messages land in the admin panel (Enquiries).
 - **Courses** — one live course, **AI Security 101**, plus "more courses
   coming soon".
 - **Certifications** — the AI Security 101 certificate, plus more coming soon.
-- **Verify** — public certificate verification by signed code / QR link.
+- **Verify** — public certificate verification by signed code / QR link,
+  linked from the header and footer. Certificates carry an expiry date
+  (validity in months, set per certification in the admin panel; default
+  12, 0 = no expiry). Verification shows the expiry and marks lapsed
+  certificates EXPIRED; certificates issued before expiry existed verify
+  as "no expiry".
 
 ## AI Security 101
 
@@ -105,6 +118,12 @@ See `.env.example`.
   bootstrap superadmin (username `admin`) and the `/api/records` CSV.
 - `ADMIN_SESSION_SECRET` — optional. Signs admin session cookies. If unset,
   `CERTIFICATE_SIGNING_SECRET` (then `ADMIN_PASSWORD`) is used instead.
+- `ADMIN_SECRET_PATH` — optional but recommended. Moves the admin panel
+  from the guessable `/admin` to a private path: set it to e.g.
+  `console-7f3ka9` and the panel lives at `/console-7f3ka9/...` while
+  `/admin` and `/api/admin` return 404. Unset = panel stays at `/admin`.
+  Keep the value private, bookmark the new address, and redeploy after
+  changing it. (Hiding the path is not a substitute for 2FA below.)
 - `DATABASE_URL` — Postgres for exam records **and** admin-managed content.
   Required on Vercel/serverless; without it both fall back to files in
   `data/` (or `KRYPTIQ_DATA_DIR`), which need a persistent disk.
@@ -140,16 +159,34 @@ Set the environment variables in the hosting dashboard before launch.
 - [ ] Review module content and exam questions for accuracy and tone.
 - [ ] Set `ADMIN_PASSWORD`, and `DATABASE_URL` if the host has no persistent disk.
 - [ ] Confirm certificate wording/design and who signs off on it.
-- [ ] Add real Products/Services/Careers/Contact content when ready —
-      until then they correctly say "Coming soon".
+- [ ] Add real Products/Services content when ready — until then they
+      correctly say "Coming soon".
+- [ ] Set `ADMIN_SECRET_PATH` to a private value, redeploy, and bookmark
+      the new panel address.
+- [ ] Sign in and enrol 2-step verification (Security / 2FA in the panel)
+      for every admin account.
 ## Admin panel
 
-Open **`/admin`** and sign in. The bootstrap superadmin is username
+Open **`/admin`** (or your secret path, if `ADMIN_SECRET_PATH` is set) and
+sign in. The bootstrap superadmin is username
 `admin` with the `ADMIN_PASSWORD` environment variable as its password —
 the same password that already protects `/api/records`, so no new secret
 is needed to start. Sessions are signed, httpOnly cookies (12 hours),
-login attempts are rate-limited, and every admin page and API checks the
+login attempts are rate-limited (5 failures lock the account from that
+connection for 30 minutes), and every admin page and API checks the
 signed-in role on the server.
+
+### 2-step verification (TOTP)
+
+Each admin account (including the bootstrap `admin`) can enrol an
+authenticator app under **Security / 2FA**: scan the QR code, confirm with
+a 6-digit code, and from then on sign-in needs password + code. It is
+optional per user but strongly prompted (dashboard banner while off).
+Secrets are stored AES-256-GCM encrypted in the store. If someone loses
+their authenticator, a superadmin resets their 2FA under **Admin users**
+(Reset 2FA) and they re-enrol. Note: rotating `ADMIN_SESSION_SECRET` /
+`CERTIFICATE_SIGNING_SECRET` / `ADMIN_PASSWORD` changes the encryption key,
+so enrolled 2FA secrets would need resetting afterwards.
 
 ### Roles
 
@@ -183,13 +220,21 @@ in the hosting dashboard and redeploying.
   Validation errors are listed and nothing invalid is saved.
 - **Certifications** — create a certification, link it to a course, publish
   it; it appears on the public Certifications page and candidates earn it
-  by passing that course's exam.
+  by passing that course's exam. Set **validity in months** here (default
+  12, 0 = no expiry): the expiry date is printed on new certificates,
+  embedded in the signed code, and shown on verification.
+- **Enquiries** — contact-form messages (editor and above): read/unread,
+  delete, reply by email from the right kryptiq mailbox. Nothing is
+  emailed automatically.
+- **Security / 2FA** — enrol/disable authenticator-app 2-step verification
+  for your own account and see whether the secret panel path is on.
 - **Issued certificates** — every issued certificate with marks and date.
   A superadmin can **revoke** one: its verification code then fails at
   `/verify` and the PDF download is blocked, even though the signed PDF
   itself cannot be un-issued. Revocation can be undone with Restore.
-- **Site settings** — switch Products/Services/Careers/Contact between
-  Coming soon and Live, with page text for the live version.
+- **Site settings** — switch Products/Services between Coming soon and
+  Live, with page text for the live version. (Careers and Contact are
+  live pages in code now.)
 - **Audit log** — sign-ins and admin changes (superadmin only).
 
 ### How content storage and seeding work
@@ -216,3 +261,20 @@ No manual migration: deploy the code, and the first request creates
 production); `ADMIN_SESSION_SECRET` is optional. Back up the Neon
 database as usual — it now holds participant records and all site
 content.
+
+For the features update specifically, at deploy time:
+
+1. (Optional, before or after deploy) Set `ADMIN_SECRET_PATH` in Vercel
+   to a private value such as `console-<random>` and redeploy. The panel
+   moves to `https://kryptiq.in/<value>/`; `/admin` starts returning 404.
+   Until you set it, `/admin` keeps working exactly as today.
+2. Set `NEXT_PUBLIC_SITE_URL=https://kryptiq.in` if not already set, so
+   certificate QR codes point at the real domain.
+3. Existing production store is upgraded in place on first request:
+   enquiries list starts empty and the existing certification gains the
+   default 12-month validity for newly issued certificates (already-issued
+   certificates keep verifying, with no expiry). No data is deleted.
+4. Sign in, open **Security / 2FA**, and enrol your authenticator app.
+   Do the same for any other admin users.
+5. Check **Certifications** in the panel and adjust validity months if
+   12 is not what you want.

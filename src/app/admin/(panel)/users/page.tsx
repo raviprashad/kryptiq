@@ -2,12 +2,13 @@ import { redirect } from "next/navigation";
 import UsersManager from "@/components/admin/UsersManager";
 import { currentAdmin, hasRole } from "@/lib/admin-auth.server";
 import { getStore } from "@/lib/store.server";
+import { adminBasePath } from "@/lib/admin-path.server";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminUsersPage() {
   const user = await currentAdmin();
-  if (!user || !hasRole(user, "superadmin")) redirect("/admin");
+  if (!user || !hasRole(user, "superadmin")) redirect(adminBasePath());
   const store = await getStore();
   return (
     <div>
@@ -22,12 +23,13 @@ export default async function AdminUsersPage() {
       <div className="mt-8">
         <UsersManager
           users={[
-            { username: "admin", role: "superadmin", disabled: false, createdAt: "", bootstrap: true },
+            { username: "admin", role: "superadmin", disabled: false, createdAt: "", bootstrap: true, totpEnabled: Boolean(store.bootstrapTotp?.secretEnc) },
             ...store.users.map((u) => ({
               username: u.username,
               role: u.role,
               disabled: u.disabled,
               createdAt: u.createdAt,
+              totpEnabled: Boolean(u.totpSecretEnc),
             })),
           ]}
         />

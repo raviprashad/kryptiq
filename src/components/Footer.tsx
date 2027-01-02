@@ -23,6 +23,18 @@ export default function Footer() {
                 Verify certificate
               </Link>
             </li>
+            {[
+              ["FAQ", "/faq"],
+              ["Security", "/security"],
+              ["Privacy", "/privacy"],
+              ["Terms", "/terms"],
+            ].map(([label, href]) => (
+              <li key={href}>
+                <Link href={href} className="transition hover:text-brand-blue">
+                  {label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </nav>
       </div>

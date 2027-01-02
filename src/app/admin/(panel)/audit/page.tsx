@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
 import { currentAdmin, hasRole } from "@/lib/admin-auth.server";
 import { getStore } from "@/lib/store.server";
+import { adminBasePath } from "@/lib/admin-path.server";
 
 export const dynamic = "force-dynamic";
 
 export default async function AuditPage() {
   const user = await currentAdmin();
-  if (!user || !hasRole(user, "superadmin")) redirect("/admin");
+  if (!user || !hasRole(user, "superadmin")) redirect(adminBasePath());
   const store = await getStore();
   const entries = [...store.audit].reverse();
   return (

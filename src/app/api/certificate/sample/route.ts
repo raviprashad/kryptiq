@@ -16,6 +16,9 @@ export async function GET() {
       total: 25,
       percent: 92,
       date: new Date().toISOString().slice(0, 10),
+      expires: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10),
     },
     null,
     site.url,

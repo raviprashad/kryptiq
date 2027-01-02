@@ -60,7 +60,19 @@ export default async function HomePage() {
       )}
 
       <p className="border-t border-slate-200 py-10 text-sm text-slate-600">
-        Products, services and careers are coming soon.
+        Products and services are coming soon. Meanwhile, read our{" "}
+        <Link href="/insights" className="font-medium text-brand-blue underline underline-offset-4">
+          insights
+        </Link>
+        , see the open{" "}
+        <Link href="/careers" className="font-medium text-brand-blue underline underline-offset-4">
+          internship
+        </Link>
+        , or{" "}
+        <Link href="/verify" className="font-medium text-brand-blue underline underline-offset-4">
+          verify a certificate
+        </Link>
+        .
       </p>
     </div>
   );

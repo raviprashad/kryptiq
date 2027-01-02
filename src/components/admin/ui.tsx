@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { adminApiUrl, adminBaseFromPathname } from "@/lib/admin-path";
 import { useState, type ReactNode } from "react";
 
 export const inputClass =
@@ -34,7 +35,7 @@ export function ErrorList({ errors }: { errors: string[] }) {
 }
 
 export async function adminFetch(url: string, init?: RequestInit) {
-  const res = await fetch(url, {
+  const res = await fetch(adminApiUrl(url, window.location.pathname), {
     ...init,
     headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
   });
@@ -45,7 +46,7 @@ export async function adminFetch(url: string, init?: RequestInit) {
   };
   if (!res.ok) {
     const list = data.errors?.length ? data.errors : [data.error ?? `Request failed (${res.status}).`];
-    throw Object.assign(new Error(list.join(" ")), { errors: list });
+    throw Object.assign(new Error(list.join(" ")), { errors: list, data });
   }
   return data;
 }
@@ -62,6 +63,7 @@ export function DeleteButton({
   redirectTo?: string;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -76,7 +78,7 @@ export function DeleteButton({
           setError("");
           try {
             await adminFetch(url, { method: "DELETE" });
-            if (redirectTo) router.push(redirectTo);
+            if (redirectTo) router.push(redirectTo.replace(/^\/admin(?=\/|$)/, adminBaseFromPathname(pathname)));
             router.refresh();
           } catch (e) {
             setError(e instanceof Error ? e.message : "Delete failed.");
@@ -93,13 +95,14 @@ export function DeleteButton({
 
 export function LogoutButton() {
   const router = useRouter();
+  const pathname = usePathname();
   return (
     <button
       type="button"
       className="rounded-full border border-slate-300 px-4 py-1.5 text-sm font-medium transition hover:border-brand-blue/50"
       onClick={async () => {
-        await fetch("/api/admin/logout", { method: "POST" }).catch(() => undefined);
-        router.push("/admin/login");
+        await fetch(adminApiUrl("/api/admin/logout", pathname), { method: "POST" }).catch(() => undefined);
+        router.push(`${adminBaseFromPathname(pathname)}/login`);
         router.refresh();
       }}
     >

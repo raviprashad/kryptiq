@@ -7,8 +7,6 @@ import { ErrorList, adminFetch, btnPrimary, inputClass, labelClass } from "./ui"
 const SECTIONS = [
   ["products", "Products"],
   ["services", "Services"],
-  ["careers", "Careers"],
-  ["contact", "Contact"],
 ] as const;
 
 export default function SettingsForm({

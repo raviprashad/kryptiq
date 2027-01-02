@@ -6,11 +6,18 @@ import { audit, getStore, updateStore } from "@/lib/store.server";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
-const publicUser = (u: { username: string; role: Role; disabled: boolean; createdAt: string }) => ({
+const publicUser = (u: {
+  username: string;
+  role: Role;
+  disabled: boolean;
+  createdAt: string;
+  totpSecretEnc?: string;
+}) => ({
   username: u.username,
   role: u.role,
   disabled: u.disabled,
   createdAt: u.createdAt,
+  totpEnabled: Boolean(u.totpSecretEnc),
 });
 
 export async function GET() {
@@ -19,7 +26,14 @@ export async function GET() {
   const store = await getStore();
   return json({
     users: [
-      { username: "admin", role: "superadmin" as Role, disabled: false, createdAt: "", bootstrap: true },
+      {
+        username: "admin",
+        role: "superadmin" as Role,
+        disabled: false,
+        createdAt: "",
+        bootstrap: true,
+        totpEnabled: Boolean(store.bootstrapTotp?.secretEnc),
+      },
       ...store.users.map(publicUser),
     ],
   });

@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { getStore } from "@/lib/store.server";
-import type { Role } from "@/lib/content-types";
+import type { Role, Store, TotpState } from "@/lib/content-types";
+import { decryptSecret, verifyTotp } from "@/lib/totp.server";
 
 /**
  * Admin authentication. SERVER ONLY.
@@ -127,8 +128,8 @@ export async function checkCredentials(
 
 // --- Login rate limiting (per instance; resets on redeploy) ---
 const attempts = new Map<string, { fails: number; lockedUntil: number }>();
-const MAX_FAILS = 10;
-const LOCK_MS = 15 * 60 * 1000;
+const MAX_FAILS = 5;
+const LOCK_MS = 30 * 60 * 1000;
 
 export function loginLocked(key: string): boolean {
   const entry = attempts.get(key);
@@ -161,4 +162,49 @@ export function originAllowed(request: Request): boolean {
   }
   const site = request.headers.get("sec-fetch-site");
   return site === null || site === "same-origin" || site === "none";
+}
+
+/** 2-step verification state for an account (bootstrap admin or store user). */
+export function totpStateFor(store: Store, username: string): TotpState {
+  if (username === "admin") return store.bootstrapTotp ?? {};
+  const user = store.users.find((u) => u.username === username);
+  return user
+    ? {
+        secretEnc: user.totpSecretEnc,
+        pendingEnc: user.totpPendingEnc,
+        enabledAt: user.totpEnabledAt,
+      }
+    : {};
+}
+
+export function setTotpState(store: Store, username: string, state: TotpState) {
+  if (username === "admin") {
+    store.bootstrapTotp = state;
+    return;
+  }
+  const user = store.users.find((u) => u.username === username);
+  if (!user) return;
+  user.totpSecretEnc = state.secretEnc;
+  user.totpPendingEnc = state.pendingEnc;
+  user.totpEnabledAt = state.enabledAt;
+}
+
+/**
+ * After a correct password: "ok" (no 2FA, or code correct), "required"
+ * (2FA on, no code supplied yet), or "invalid" (wrong code).
+ */
+export async function checkTotp(
+  username: string,
+  code: string,
+): Promise<"ok" | "required" | "invalid"> {
+  const store = await getStore();
+  const secret = decryptSecret(totpStateFor(store, username).secretEnc);
+  if (!secret) return "ok";
+  if (!code) return "required";
+  return verifyTotp(secret, code) ? "ok" : "invalid";
+}
+
+export async function totpEnabled(username: string): Promise<boolean> {
+  const store = await getStore();
+  return Boolean(totpStateFor(store, username).secretEnc);
 }
