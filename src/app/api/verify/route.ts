@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { verifyCertificateToken } from "@/lib/certificate.server";
+import { isExpired, verifyCertificateToken } from "@/lib/certificate.server";
 import { getStore } from "@/lib/store.server";
 
 export const dynamic = "force-dynamic";
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     console.error("[kryptiq] Revocation check failed", (error as Error).message);
   }
   return NextResponse.json(
-    { valid: true, certificate: payload },
+    { valid: true, expired: isExpired(payload), certificate: payload },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

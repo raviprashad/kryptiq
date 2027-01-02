@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import CourseForm from "@/components/admin/CourseForm";
 import { currentAdmin, hasRole } from "@/lib/admin-auth.server";
 import { getStore } from "@/lib/store.server";
+import { adminBasePath } from "@/lib/admin-path.server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function EditCoursePage({
   const readOnly = !user || !hasRole(user, "editor");
   return (
     <div>
-      <Link href="/admin/courses" className="text-sm text-slate-600 underline underline-offset-4">
+      <Link href={`${adminBasePath()}/courses`} className="text-sm text-slate-600 underline underline-offset-4">
         ← All courses
       </Link>
       <h1 className="mt-4 text-3xl font-semibold tracking-tight">{course.title}</h1>

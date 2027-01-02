@@ -26,7 +26,9 @@ export async function GET(request: Request) {
   } catch (error) {
     console.error("[kryptiq] Revocation check failed", (error as Error).message);
   }
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? url.origin;
+  const origin =
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.NODE_ENV === "production" ? "https://kryptiq.in" : url.origin);
   const pdfBytes = await buildCertificatePdf(payload, token, origin);
   return new Response(Buffer.from(pdfBytes), {
     headers: {

@@ -3,12 +3,13 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import LoginForm from "@/components/admin/LoginForm";
 import { currentAdmin } from "@/lib/admin-auth.server";
+import { adminBasePath } from "@/lib/admin-path.server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Admin sign in", robots: { index: false } };
 
 export default async function AdminLoginPage() {
-  if (await currentAdmin()) redirect("/admin");
+  if (await currentAdmin()) redirect(adminBasePath());
   return (
     <main className="flex min-h-screen items-center justify-center bg-navy-950 px-5 py-16">
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl sm:p-10">

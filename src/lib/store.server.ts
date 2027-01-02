@@ -69,7 +69,8 @@ export function seedStore(): Store {
         title: "AI Security 101 Certificate",
         description:
           "Issued only to candidates who pass the AI Security 101 certificate examination. The certificate carries the candidate's name and marks, plus a signed verification code anyone can check.",
-        validity: "No expiry",
+        validity: "12 months (1 year)",
+        validityMonths: 12,
         status: "published",
         courseSlug: seedCourseMeta.slug,
         createdAt: now,
@@ -82,12 +83,29 @@ export function seedStore(): Store {
       sections: {
         products: { status: "coming-soon", text: "" },
         services: { status: "coming-soon", text: "" },
-        careers: { status: "coming-soon", text: "" },
-        contact: { status: "coming-soon", text: "" },
+        careers: { status: "live", text: "" },
+        contact: { status: "live", text: "" },
       },
     },
     audit: [],
+    enquiries: [],
   };
+}
+
+/**
+ * Fill in fields added after a store was first seeded (existing production
+ * stores predate enquiries / certificate validity / 2FA). Never overwrites
+ * admin choices: a certification that already has validityMonths keeps it.
+ */
+export function normalizeStore(store: Store): Store {
+  store.enquiries ??= [];
+  for (const cert of store.certifications) {
+    if (typeof cert.validityMonths !== "number") {
+      cert.validityMonths = 12;
+      cert.validity = "12 months (1 year)";
+    }
+  }
+  return store;
 }
 
 let client: ReturnType<typeof postgres> | null = null;
@@ -142,17 +160,17 @@ export async function getStore(): Promise<Store> {
   const sql = await database();
   if (sql) {
     const rows = await sql`SELECT data FROM kryptiq_store WHERE id = 'main'`;
-    if (rows.length && isStore(rows[0].data)) return rows[0].data as Store;
+    if (rows.length && isStore(rows[0].data)) return normalizeStore(rows[0].data as Store);
     const seed = seedStore();
     const inserted = await sql`
       INSERT INTO kryptiq_store (id, data) VALUES ('main', ${sql.json(seed as never)})
       ON CONFLICT (id) DO NOTHING RETURNING data`;
     if (inserted.length) return inserted[0].data as Store;
     const again = await sql`SELECT data FROM kryptiq_store WHERE id = 'main'`;
-    return again[0].data as Store;
+    return normalizeStore(again[0].data as Store);
   }
   const existing = await readFileStore();
-  if (existing) return existing;
+  if (existing) return normalizeStore(existing);
   const seed = seedStore();
   await writeFileStore(seed);
   return seed;
@@ -173,13 +191,13 @@ export async function updateStore<T>(
       const rows = await tx`SELECT data FROM kryptiq_store WHERE id = 'main' FOR UPDATE`;
       let store: Store;
       if (rows.length && isStore(rows[0].data)) {
-        store = rows[0].data as Store;
+        store = normalizeStore(rows[0].data as Store);
       } else {
         store = seedStore();
         await tx`INSERT INTO kryptiq_store (id, data) VALUES ('main', ${tx.json(store as never)})
                  ON CONFLICT (id) DO NOTHING`;
         const locked = await tx`SELECT data FROM kryptiq_store WHERE id = 'main' FOR UPDATE`;
-        store = locked[0].data as Store;
+        store = normalizeStore(locked[0].data as Store);
       }
       const result = await mutator(store);
       store.audit = store.audit.slice(-500);
@@ -188,7 +206,7 @@ export async function updateStore<T>(
     }) as Promise<T>;
   }
   const run = async (): Promise<T> => {
-    const store = (await readFileStore()) ?? seedStore();
+    const store = normalizeStore((await readFileStore()) ?? seedStore());
     const result = await mutator(store);
     store.audit = store.audit.slice(-500);
     await writeFileStore(store);

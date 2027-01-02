@@ -20,7 +20,26 @@ export type CertificatePayload = {
   total: number;
   percent: number;
   date: string; // ISO date (yyyy-mm-dd)
+  /** Expiry ISO date (yyyy-mm-dd). Absent on certificates issued before
+   * expiry existed — those verify as "no expiry". */
+  expires?: string;
 };
+
+/** Add whole months to an ISO date, clamping the day (31 Jan + 1mo -> 28 Feb). */
+export function addMonths(isoDate: string, months: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number);
+  const target = new Date(Date.UTC(y, m - 1 + months, 1));
+  const lastDay = new Date(
+    Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  target.setUTCDate(Math.min(d, lastDay));
+  return target.toISOString().slice(0, 10);
+}
+
+export function isExpired(payload: CertificatePayload, today = new Date()): boolean {
+  if (!payload.expires) return false;
+  return today.toISOString().slice(0, 10) > payload.expires;
+}
 
 const DEV_FALLBACK_SECRET = "kryptiq-dev-only-certificate-secret-change-me";
 
@@ -52,7 +71,10 @@ export function issueCertificate(input: {
   course: string;
   score: number;
   total: number;
+  /** Validity in months from issue; 0/undefined = no expiry. */
+  validityMonths?: number;
 }): { payload: CertificatePayload; token: string } {
+  const issued = new Date().toISOString().slice(0, 10);
   const payload: CertificatePayload = {
     v: 1,
     id: `KRY-${randomUUID().slice(0, 8).toUpperCase()}`,
@@ -62,7 +84,10 @@ export function issueCertificate(input: {
     score: input.score,
     total: input.total,
     percent: Math.round((input.score / input.total) * 100),
-    date: new Date().toISOString().slice(0, 10),
+    date: issued,
+    ...(input.validityMonths && input.validityMonths > 0
+      ? { expires: addMonths(issued, input.validityMonths) }
+      : {}),
   };
   const payloadB64 = Buffer.from(JSON.stringify(payload), "utf8").toString(
     "base64url",
@@ -96,7 +121,8 @@ export function verifyCertificateToken(
       typeof payload.score !== "number" ||
       typeof payload.total !== "number" ||
       typeof payload.percent !== "number" ||
-      typeof payload.date !== "string"
+      typeof payload.date !== "string" ||
+      (payload.expires !== undefined && typeof payload.expires !== "string")
     ) {
       return null;
     }

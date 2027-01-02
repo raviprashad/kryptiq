@@ -44,6 +44,12 @@ export default function Header() {
               {item.label}
             </Link>
           ))}
+          <Link
+            href="/verify"
+            className="rounded-full border border-slate-300 px-4 py-2 text-sm font-medium transition hover:border-brand-blue/50"
+          >
+            Verify certificate
+          </Link>
         </nav>
 
         <button
@@ -76,6 +82,15 @@ export default function Header() {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link
+                href="/verify"
+                onClick={() => setOpen(false)}
+                className="block rounded-lg px-3 py-2.5 text-base font-medium text-brand-blue"
+              >
+                Verify certificate
+              </Link>
+            </li>
           </ul>
         </nav>
       )}

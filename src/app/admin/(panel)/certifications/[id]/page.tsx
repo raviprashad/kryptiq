@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import CertificationForm from "@/components/admin/CertificationForm";
 import { currentAdmin, hasRole } from "@/lib/admin-auth.server";
 import { getStore } from "@/lib/store.server";
+import { adminBasePath } from "@/lib/admin-path.server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,7 @@ export default async function EditCertificationPage({
   const readOnly = !user || !hasRole(user, "editor");
   return (
     <div>
-      <Link href="/admin/certifications" className="text-sm text-slate-600 underline underline-offset-4">
+      <Link href={`${adminBasePath()}/certifications`} className="text-sm text-slate-600 underline underline-offset-4">
         ← All certifications
       </Link>
       <h1 className="mt-4 text-3xl font-semibold tracking-tight">{cert.title}</h1>

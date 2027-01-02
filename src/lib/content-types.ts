@@ -44,6 +44,8 @@ export type Certification = {
   title: string;
   description: string;
   validity: string;
+  /** Certificate validity in months from issue. 0 = no expiry. */
+  validityMonths: number;
   status: PublishStatus;
   courseSlug: string;
   createdAt: string;
@@ -55,6 +57,11 @@ export type AdminUser = {
   role: Role;
   /** scrypt hash, format "scrypt:<saltHex>:<hashHex>". Never sent to clients. */
   passwordHash: string;
+  /** Encrypted TOTP secret (AES-256-GCM), set when 2-step verification is on. */
+  totpSecretEnc?: string;
+  /** Encrypted pending TOTP secret during enrolment (not yet confirmed). */
+  totpPendingEnc?: string;
+  totpEnabledAt?: string;
   disabled: boolean;
   createdAt: string;
 };
@@ -76,6 +83,22 @@ export type AuditEntry = {
   detail: string;
 };
 
+export type Enquiry = {
+  id: string;
+  at: string;
+  name: string;
+  email: string;
+  topic: string;
+  message: string;
+  read: boolean;
+};
+
+export type TotpState = {
+  secretEnc?: string;
+  pendingEnc?: string;
+  enabledAt?: string;
+};
+
 export type Store = {
   version: 1;
   seededAt: string;
@@ -85,6 +108,10 @@ export type Store = {
   revokedCertificates: string[];
   settings: SiteSettings;
   audit: AuditEntry[];
+  /** Contact-form enquiries (newest last). Optional for older stores. */
+  enquiries?: Enquiry[];
+  /** 2-step verification state for the bootstrap "admin" account. */
+  bootstrapTotp?: TotpState;
 };
 
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -257,6 +284,10 @@ export function validateCertificationInput(
     errors.push(`A certification with slug "${slug}" already exists.`);
   if (!title) errors.push("Title is required.");
   if (!courseSlugs.includes(courseSlug)) errors.push("Linked course does not exist.");
+  const validityMonths =
+    typeof raw.validityMonths === "number" ? Math.round(raw.validityMonths) : 12;
+  if (!Number.isFinite(validityMonths) || validityMonths < 0 || validityMonths > 120)
+    errors.push("Validity must be between 0 (no expiry) and 120 months.");
   if (errors.length) return { certification: null, errors };
   return {
     errors,
@@ -264,7 +295,13 @@ export function validateCertificationInput(
       slug,
       title,
       description: str(raw.description, 3000),
-      validity: str(raw.validity, 120) || "No expiry",
+      validityMonths,
+      validity:
+        validityMonths === 0
+          ? "No expiry"
+          : validityMonths === 12
+            ? "12 months (1 year)"
+            : `${validityMonths} months`,
       status: raw.status === "published" ? "published" : "draft",
       courseSlug,
     },

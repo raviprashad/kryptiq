@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { adminBaseFromPathname } from "@/lib/admin-path";
 import { useState } from "react";
 import type { Course } from "@/lib/content-types";
 import { DeleteButton, ErrorList, adminFetch, btnGhost, btnPrimary, inputClass, labelClass } from "./ui";
@@ -50,6 +51,7 @@ export default function CourseForm({
   readOnly: boolean;
 }) {
   const router = useRouter();
+  const base = adminBaseFromPathname(usePathname());
   const isNew = !initial;
   const [form, setForm] = useState({
     title: initial?.title ?? "",
@@ -110,7 +112,7 @@ export default function CourseForm({
       );
       const course = data.course as Course;
       setSaved(`Saved “${course.title}” (${course.status}).`);
-      if (isNew || course.slug !== initial?.slug) router.push(`/admin/courses/${course.slug}`);
+      if (isNew || course.slug !== initial?.slug) router.push(`${base}/courses/${course.slug}`);
       router.refresh();
     } catch (err) {
       setErrors((err as { errors?: string[] }).errors ?? ["Save failed."]);

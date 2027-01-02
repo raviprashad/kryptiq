@@ -22,6 +22,7 @@ type Result = {
     total: number;
     percent: number;
     date: string;
+    expires?: string;
     token: string;
   };
 };
@@ -294,8 +295,10 @@ export default function ExamClient({ course }: { course: ExamCourse }) {
             ({result.percent}%). The pass mark is {result.passMarkPercent}%.
           </p>
           <p className="mt-2 text-sm text-slate-600">
-            Certificate ID: {cert.id}. Your certificate carries a verification
-            code and QR link so anyone can confirm it is genuine.
+            Certificate ID: {cert.id}
+            {cert.expires ? `, valid until ${cert.expires}` : ""}. Your
+            certificate carries a verification code and QR link so anyone can
+            confirm it is genuine.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <a

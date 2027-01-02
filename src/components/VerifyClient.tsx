@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BadgeCheck, ShieldX } from "lucide-react";
+import { BadgeCheck, CalendarClock, ShieldX } from "lucide-react";
 
 type Certificate = {
   id: string;
@@ -12,6 +12,7 @@ type Certificate = {
   total: number;
   percent: number;
   date: string;
+  expires?: string;
 };
 
 export default function VerifyClient({ initialToken }: { initialToken: string }) {
@@ -19,6 +20,7 @@ export default function VerifyClient({ initialToken }: { initialToken: string })
   const [busy, setBusy] = useState(Boolean(initialToken));
   const [certificate, setCertificate] = useState<Certificate | null>(null);
   const [error, setError] = useState("");
+  const [expired, setExpired] = useState(false);
 
   async function verify(value: string) {
     const trimmed = value.trim();
@@ -37,6 +39,7 @@ export default function VerifyClient({ initialToken }: { initialToken: string })
       });
       const data = (await res.json()) as {
         valid: boolean;
+        expired?: boolean;
         certificate?: Certificate;
         error?: string;
       };
@@ -46,6 +49,7 @@ export default function VerifyClient({ initialToken }: { initialToken: string })
         return;
       }
       setCertificate(data.certificate);
+      setExpired(Boolean(data.expired));
     } catch {
       setCertificate(null);
       setError("Verification could not be completed. Please try again.");
@@ -66,6 +70,7 @@ export default function VerifyClient({ initialToken }: { initialToken: string })
         });
         const data = (await res.json()) as {
           valid: boolean;
+          expired?: boolean;
           certificate?: Certificate;
           error?: string;
         };
@@ -75,6 +80,8 @@ export default function VerifyClient({ initialToken }: { initialToken: string })
           setError(data.error ?? "This verification code is not valid.");
         } else {
           setCertificate(data.certificate);
+          setExpired(Boolean(data.expired));
+      setExpired(Boolean(data.expired));
         }
       } catch {
         if (!cancelled) {
@@ -124,6 +131,13 @@ export default function VerifyClient({ initialToken }: { initialToken: string })
           <p className="flex items-center gap-2 font-semibold text-emerald-200">
             <BadgeCheck size={20} aria-hidden /> Genuine kryptiq certificate
           </p>
+          {expired && (
+            <p className="mt-3 flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+              <CalendarClock size={18} aria-hidden />
+              EXPIRED — this certificate was genuine but its validity ended
+              {certificate.expires ? ` on ${certificate.expires}` : ""}.
+            </p>
+          )}
           <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
             <div>
               <dt className="text-slate-600">Name</dt>
@@ -146,6 +160,13 @@ export default function VerifyClient({ initialToken }: { initialToken: string })
             <div>
               <dt className="text-slate-600">Date issued</dt>
               <dd className="mt-0.5 font-medium">{certificate.date}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-600">Valid until</dt>
+              <dd className="mt-0.5 font-medium">
+                {certificate.expires ?? "No expiry"}
+                {expired ? " (expired)" : ""}
+              </dd>
             </div>
             <div>
               <dt className="text-slate-600">Certificate ID</dt>

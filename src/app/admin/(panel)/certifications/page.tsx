@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { currentAdmin, hasRole } from "@/lib/admin-auth.server";
 import { getStore } from "@/lib/store.server";
+import { adminBasePath } from "@/lib/admin-path.server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function AdminCertificationsPage() {
           </p>
         </div>
         {canEdit && (
-          <Link href="/admin/certifications/new" className="rounded-full bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">
+          <Link href={`${adminBasePath()}/certifications/new`} className="rounded-full bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">
             + New certification
           </Link>
         )}
@@ -45,7 +46,7 @@ export default async function AdminCertificationsPage() {
               {cert.description && (
                 <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">{cert.description}</p>
               )}
-              <Link href={`/admin/certifications/${cert.id}`} className="mt-4 inline-block text-sm font-medium text-brand-blue underline underline-offset-4">
+              <Link href={`${adminBasePath()}/certifications/${cert.id}`} className="mt-4 inline-block text-sm font-medium text-brand-blue underline underline-offset-4">
                 {canEdit ? "Edit certification" : "View certification"}
               </Link>
             </article>

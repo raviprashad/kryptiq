@@ -6,6 +6,8 @@ import type { ReactNode } from "react";
 import {
   Award,
   BookOpen,
+  Inbox,
+  KeyRound,
   LayoutDashboard,
   ScrollText,
   Settings,
@@ -15,23 +17,27 @@ import {
 } from "lucide-react";
 import { LogoutButton } from "@/components/admin/ui";
 import { currentAdmin, hasRole } from "@/lib/admin-auth.server";
+import { adminBasePath } from "@/lib/admin-path.server";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "kryptiq admin", robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await currentAdmin();
-  if (!user) redirect("/admin/login");
+  const base = adminBasePath();
+  if (!user) redirect(`${base}/login`);
 
   const nav = [
-    { href: "/admin", label: "Dashboard", icon: LayoutDashboard, show: true },
-    { href: "/admin/participants", label: "Participants", icon: Users, show: true },
-    { href: "/admin/courses", label: "Courses", icon: BookOpen, show: true },
-    { href: "/admin/certifications", label: "Certifications", icon: Award, show: true },
-    { href: "/admin/certificates", label: "Issued certificates", icon: ShieldCheck, show: true },
-    { href: "/admin/settings", label: "Site settings", icon: Settings, show: true },
-    { href: "/admin/users", label: "Admin users", icon: UserCog, show: hasRole(user, "superadmin") },
-    { href: "/admin/audit", label: "Audit log", icon: ScrollText, show: hasRole(user, "superadmin") },
+    { href: `${base}`, label: "Dashboard", icon: LayoutDashboard, show: true },
+    { href: `${base}/participants`, label: "Participants", icon: Users, show: true },
+    { href: `${base}/courses`, label: "Courses", icon: BookOpen, show: true },
+    { href: `${base}/certifications`, label: "Certifications", icon: Award, show: true },
+    { href: `${base}/certificates`, label: "Issued certificates", icon: ShieldCheck, show: true },
+    { href: `${base}/enquiries`, label: "Enquiries", icon: Inbox, show: hasRole(user, "editor") },
+    { href: `${base}/settings`, label: "Site settings", icon: Settings, show: true },
+    { href: `${base}/security`, label: "Security / 2FA", icon: KeyRound, show: true },
+    { href: `${base}/users`, label: "Admin users", icon: UserCog, show: hasRole(user, "superadmin") },
+    { href: `${base}/audit`, label: "Audit log", icon: ScrollText, show: hasRole(user, "superadmin") },
   ].filter((item) => item.show);
 
   return (

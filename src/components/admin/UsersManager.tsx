@@ -11,6 +11,7 @@ export type AdminUserView = {
   disabled: boolean;
   createdAt: string;
   bootstrap?: boolean;
+  totpEnabled?: boolean;
 };
 
 export default function UsersManager({ users }: { users: AdminUserView[] }) {
@@ -39,7 +40,7 @@ export default function UsersManager({ users }: { users: AdminUserView[] }) {
         <table className="min-w-full text-left text-sm">
           <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
-              {["Username", "Role", "Status", "Actions"].map((h) => (
+              {["Username", "Role", "Status", "2FA", "Actions"].map((h) => (
                 <th key={h} scope="col" className="px-4 py-3 font-semibold">{h}</th>
               ))}
             </tr>
@@ -69,6 +70,22 @@ export default function UsersManager({ users }: { users: AdminUserView[] }) {
                 </td>
                 <td className="px-4 py-3">{u.disabled ? "Disabled" : "Active"}</td>
                 <td className="px-4 py-3">
+                  {u.totpEnabled ? (
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">On</span>
+                  ) : (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Off</span>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  {u.totpEnabled && (
+                    <button type="button" className={`${btnGhost} mr-2`}
+                      onClick={() => {
+                        if (window.confirm(`Reset 2-step verification for ${u.username}? They will sign in with password only until they re-enrol.`))
+                          void update(u.username, { resetTotp: true });
+                      }}>
+                      Reset 2FA
+                    </button>
+                  )}
                   {!u.bootstrap && (
                     <span className="flex flex-wrap gap-2">
                       <button type="button" className={btnGhost}

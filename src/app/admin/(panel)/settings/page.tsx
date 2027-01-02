@@ -11,8 +11,9 @@ export default async function AdminSettingsPage() {
     <div>
       <h1 className="text-3xl font-semibold tracking-tight">Site settings</h1>
       <p className="mt-2 max-w-3xl text-slate-600">
-        Control the Products, Services, Careers and Contact sections. Keep a
-        section on Coming soon, or switch it Live and write its page text.
+        Control the Products and Services sections. Keep a section on Coming
+        soon, or switch it Live and write its page text. (Careers and Contact
+        are live pages now.)
       </p>
       <div className="mt-8">
         <SettingsForm initial={store.settings} readOnly={readOnly} />

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { currentAdmin, hasRole } from "@/lib/admin-auth.server";
 import { getStore } from "@/lib/store.server";
+import { adminBasePath } from "@/lib/admin-path.server";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ export default async function AdminCoursesPage() {
           </p>
         </div>
         {canEdit && (
-          <Link href="/admin/courses/new" className="rounded-full bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">
+          <Link href={`${adminBasePath()}/courses/new`} className="rounded-full bg-brand-blue px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">
             + New course
           </Link>
         )}
@@ -43,7 +44,7 @@ export default async function AdminCoursesPage() {
             </div>
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600">{course.summary}</p>
             <div className="mt-4 flex flex-wrap gap-4 text-sm font-medium">
-              <Link href={`/admin/courses/${course.slug}`} className="text-brand-blue underline underline-offset-4">
+              <Link href={`${adminBasePath()}/courses/${course.slug}`} className="text-brand-blue underline underline-offset-4">
                 {canEdit ? "Edit course, modules & exam" : "View course"}
               </Link>
               {course.status === "published" && (

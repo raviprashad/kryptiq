@@ -1,10 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePathname } from "next/navigation";
+import { adminApiUrl } from "@/lib/admin-path";
 import type { ExamRecord } from "@/lib/records.server";
 import { inputClass } from "./ui";
 
 export default function ParticipantsTable({ records }: { records: ExamRecord[] }) {
+  const pathname = usePathname();
   const [search, setSearch] = useState("");
   const [result, setResult] = useState("");
   const [course, setCourse] = useState("");
@@ -60,7 +63,7 @@ export default function ParticipantsTable({ records }: { records: ExamRecord[] }
           </select>
         </div>
         <a
-          href={`/api/admin/participants/export?${exportParams.toString()}`}
+          href={adminApiUrl(`/api/admin/participants/export?${exportParams.toString()}`, pathname)}
           className="rounded-full border border-slate-300 px-5 py-2.5 text-sm font-medium transition hover:border-brand-blue/50"
         >
           Export CSV
